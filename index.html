@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>85x 可替换打印件</title>
+  <style>
+    body{margin:0;font-family:sans-serif;background:#1a1a1a;color:#eee}
+    #viewer{width:100vw;height:90vh}
+    .panel{position:absolute;top:10px;left:10px;z-index:10}
+    select{padding:8px;font-size:14px;background:#333;color:#eee;border:1px solid #555}
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <select id="modelList"></select>
+  </div>
+  <div id="viewer"></div>
+
+  <!-- three.js 从 CDN 加载 -->
+  <script type="importmap">
+  {"imports":{
+    "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }}
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+
+    const container = document.getElementById('viewer');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1a1a1a);
+    const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 0.1, 10000);
+    const renderer = new THREE.WebGLRenderer({antialias:true});
+    renderer.setSize(innerWidth, innerHeight);
+    container.appendChild(renderer.domElement);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+    const light = new THREE.DirectionalLight(0xffffff, 0.6);
+    light.position.set(100,100,100); scene.add(light);
+    const controls = new OrbitControls(camera, renderer.domElement);
+
+    const files = ['360 02 kt.stl','底板包边.stl','_kuda001stl.stl',
+      '_kuda85x002.stl','_kuda85x004.stl','_kuda85x006.stl',
+      '_model2.stl','_model6.stl','_0003 - 副本.stl'];
+    const sel = document.getElementById('modelList');
+    files.forEach(f => { const o=document.createElement('option'); o.value=f; o.textContent=f; sel.appendChild(o); });
+
+    let mesh;
+    function load(name){
+      new STLLoader().load(encodeURIComponent(name), g=>{
+        if(mesh){scene.remove(mesh); mesh.geometry.dispose();}
+        mesh = new THREE.Mesh(g, new THREE.MeshPhongMaterial({color:0x9ab8d0,side:THREE.DoubleSide}));
+        g.computeBoundingBox();
+        const c=g.boundingBox.getCenter(new THREE.Vector3()); g.translate(-c.x,-c.y,-c.z);
+        const s=g.boundingBox.getSize(new THREE.Vector3()).length();
+        scene.add(mesh);
+        camera.position.set(s,s,s); camera.lookAt(0,0,0); controls.update();
+      });
+    }
+    sel.onchange = ()=>load(sel.value);
+    load(files[0]);
+    (function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);})();
+  </script>
+</body>
+</html>
